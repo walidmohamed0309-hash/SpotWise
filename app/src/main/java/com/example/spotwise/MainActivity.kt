@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
+
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,15 +18,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+
+import com.example.spotwise.data.MapMarkers
+import com.example.spotwise.data.PlacesRepository
 import com.example.spotwise.ui.theme.SpotwiseTheme
+
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
+
+import kotlinx.coroutines.launch
+
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import android.util.Log
 
 class MainActivity : ComponentActivity() {
 
@@ -34,7 +44,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
 
-    // Check the result after asking for location permission
+    private val placesRepository = PlacesRepository()
+
     private val locationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
@@ -58,17 +69,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Initialize MapLibre
         MapLibre.getInstance(this)
 
-        // Initialize the location provider
         fusedLocationClient =
             LocationServices.getFusedLocationProviderClient(this)
 
         setContent {
             SpotwiseTheme {
 
-                // Box allows us to put the button over the map
                 Box(modifier = Modifier.fillMaxSize()) {
 
                     AndroidView(
@@ -76,20 +84,18 @@ class MainActivity : ComponentActivity() {
                         factory = { context ->
 
                             MapView(context).also { view ->
-                                mapView = view
 
+                                mapView = view
                                 view.onCreate(savedInstanceState)
 
                                 view.getMapAsync { map ->
 
                                     mapLibreMap = map
 
-                                    // Load the map style
                                     map.setStyle(
                                         "https://tiles.openfreemap.org/styles/liberty"
                                     )
 
-                                    // Show Egypt when the app starts
                                     map.cameraPosition =
                                         CameraPosition.Builder()
                                             .target(LatLng(26.8206, 30.8025))
@@ -100,7 +106,6 @@ class MainActivity : ComponentActivity() {
                         }
                     )
 
-                    // Button to find the user's current location
                     FloatingActionButton(
                         onClick = {
 
@@ -138,7 +143,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Get the last known location of the user
     private fun getUserLocation() {
 
         val fineLocation =
@@ -153,26 +157,29 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.ACCESS_COARSE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
 
-        if (!fineLocation && !coarseLocation) {
-            return
-        }
+        if (!fineLocation && !coarseLocation) return
 
         fusedLocationClient.lastLocation
             .addOnSuccessListener { location ->
 
                 if (location != null) {
+                    Log.d("SpotWise_LOCATION", "Lat: ${location.latitude}, Lon: ${location.longitude}")
 
                     val userLocation = LatLng(
                         location.latitude,
                         location.longitude
                     )
 
-                    // Move the camera to the user's location
                     mapLibreMap?.animateCamera(
                         CameraUpdateFactory.newLatLngZoom(
                             userLocation,
                             15.0
                         )
+                    )
+
+                    loadNearbyPlaces(
+                        location.latitude,
+                        location.longitude
                     )
 
                 } else {
@@ -184,12 +191,56 @@ class MainActivity : ComponentActivity() {
                 }
             }
             .addOnFailureListener {
+
                 Toast.makeText(
                     this,
                     "Could not get your location",
                     Toast.LENGTH_SHORT
                 ).show()
             }
+    }
+
+    private fun loadNearbyPlaces(
+        latitude: Double,
+        longitude: Double
+    ) {
+
+        lifecycleScope.launch {
+
+            try {
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Searching for places...",
+                    Toast.LENGTH_SHORT
+                ).show()
+
+                val places = placesRepository.getPlaces(
+                    latitude = latitude,
+                    longitude = longitude
+                )
+
+                val map = mapLibreMap ?: return@launch
+
+                MapMarkers.addPlaces(map, places)
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Found ${places.size} places",
+                    Toast.LENGTH_LONG
+                ).show()
+
+            }catch (e: Exception) {
+
+                Log.e("SpotWise_API", "Places loading failed", e)
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "${e.javaClass.simpleName}: ${e.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     override fun onStart() {

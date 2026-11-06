@@ -1,3 +1,16 @@
+import java.util.Properties
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use {
+        localProperties.load(it)
+    }
+}
+
+val geoapifyApiKey = localProperties.getProperty("GEOAPIFY_API_KEY") ?: ""
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,10 +18,10 @@ plugins {
 
 android {
     namespace = "com.example.spotwise"
+
     compileSdk {
         version = release(37)
     }
-
 
     defaultConfig {
         applicationId = "com.example.spotwise"
@@ -18,6 +31,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField(
+            "String",
+            "GEOAPIFY_API_KEY",
+            "\"$geoapifyApiKey\""
+        )
     }
 
     buildTypes {
@@ -36,9 +55,8 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
-
-
 }
 
 dependencies {
@@ -52,8 +70,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
-
     implementation("org.maplibre.gl:android-sdk:13.6.1")
+
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -64,5 +84,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
 }
