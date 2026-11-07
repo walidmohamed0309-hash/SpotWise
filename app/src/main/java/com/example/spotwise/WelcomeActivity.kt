@@ -46,7 +46,7 @@ class WelcomeActivity : ComponentActivity() {
         setContent {
             WelcomeScreen(
                 onGetStarted = {
-                    startActivity(Intent(this, MainActivity::class.java))
+                    startActivity(Intent(this, LoginActivity::class.java))
                     finish()
                 }
             )
@@ -85,7 +85,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Find Your Perfect Study Spot.",
+                text = "Find Your Perfect Study Spot",
                 fontFamily = Poppins,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
@@ -112,9 +112,8 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
         }
     }
 }
-
 @Preview(showBackground = true)
 @Composable
-fun WelcomeScreenPreview() {
+fun WelcomeScreenPreview2() {
     WelcomeScreen(onGetStarted = {})
 }
