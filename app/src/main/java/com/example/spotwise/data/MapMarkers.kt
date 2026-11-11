@@ -7,31 +7,54 @@ import org.maplibre.android.annotations.MarkerOptions
 
 object MapMarkers {
 
-    private val markers = mutableListOf<Marker>()
+    // Stores markers for places displayed on the map
+    private val localMarkers = mutableListOf<Marker>()
 
-    fun addPlaces(map: MapLibreMap, places: List<Place>) {
+    // Adds places to the map based on the selected category
+    fun addLocalPlaces(
+        map: MapLibreMap,
+        places: List<PlaceEntity>,
+        selectedCategory: String = "All"
+    ) {
 
-        // Remove old markers
-        markers.forEach { map.removeMarker(it) }
-        markers.clear()
+        // Remove previous place markers before adding new ones
+        localMarkers.forEach { marker ->
+            map.removeMarker(marker)
+        }
+        localMarkers.clear()
 
-        // Add new markers
-        places.forEach { place ->
+        // Filter places by category, or show all places
+        val filteredPlaces = if (selectedCategory.equals("All", ignoreCase = true)) {
+            places
+        } else {
+            places.filter { place ->
+                place.category?.trim()?.equals(
+                    selectedCategory,
+                    ignoreCase = true
+                ) == true
+            }
+        }
 
-            val latitude = place.lat ?: place.center?.lat
-            val longitude = place.lon ?: place.center?.lon
+        // Add valid places to the map
+        filteredPlaces.forEach { place ->
 
-            if (latitude != null && longitude != null) {
+            val latitude = place.latitude
+            val longitude = place.longitude
 
-                val name = place.tags?.get("name") ?: "Study Place"
+            if (
+                !place.name.isNullOrBlank() &&
+                latitude != null &&
+                longitude != null
+            ) {
 
                 val marker = map.addMarker(
                     MarkerOptions()
                         .position(LatLng(latitude, longitude))
-                        .title(name)
+                        .title(place.name)
+                        .snippet(place.category ?: "Study Place")
                 )
 
-                markers.add(marker)
+                localMarkers.add(marker)
             }
         }
     }
