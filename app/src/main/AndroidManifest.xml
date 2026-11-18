@@ -38,7 +38,9 @@
             android:theme="@style/Theme.Spotwise"
             android:windowSoftInputMode="adjustResize">
         </activity>
-
+        <activity
+            android:name=".PlaceDetailsActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

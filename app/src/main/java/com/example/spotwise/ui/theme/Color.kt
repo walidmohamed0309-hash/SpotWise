@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 val GreenPrimary = Color(0xFF168653)
 val GreenSecondary = Color(0xFFDDF5E8)
 val GreenDark = Color(0xFF106B42)
-
+val DarkenGre = Color(0xFF071C16)
 // Background Colors
 val BackgroundLight = Color(0xFFF7F9FC)
 val SurfaceWhite = Color(0xFFFFFFFF)
