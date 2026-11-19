@@ -1,3 +1,4 @@
+
 package com.example.spotwise.data
 
 import org.maplibre.android.geometry.LatLng
@@ -7,23 +8,23 @@ import org.maplibre.android.annotations.MarkerOptions
 
 object MapMarkers {
 
-    // Stores markers for places displayed on the map
-    private val localMarkers = mutableListOf<Marker>()
+    // Stores markers and their corresponding place IDs
+    private val localMarkers = mutableMapOf<Marker, Int>()
 
-    // Adds places to the map based on the selected category
     fun addLocalPlaces(
         map: MapLibreMap,
         places: List<PlaceEntity>,
         selectedCategory: String = "All"
     ) {
 
-        // Remove previous place markers before adding new ones
-        localMarkers.forEach { marker ->
+        // Remove previous place markers
+        localMarkers.keys.forEach { marker ->
             map.removeMarker(marker)
         }
+
         localMarkers.clear()
 
-        // Filter places by category, or show all places
+        // Filter places by category
         val filteredPlaces = if (selectedCategory.equals("All", ignoreCase = true)) {
             places
         } else {
@@ -54,8 +55,13 @@ object MapMarkers {
                         .snippet(place.category ?: "Study Place")
                 )
 
-                localMarkers.add(marker)
+                localMarkers[marker] = place.id
             }
         }
+    }
+
+    // Returns the place ID associated with a marker
+    fun getPlaceId(marker: Marker): Int? {
+        return localMarkers[marker]
     }
 }

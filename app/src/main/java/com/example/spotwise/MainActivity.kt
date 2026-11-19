@@ -1,7 +1,7 @@
-
 package com.example.spotwise
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -167,6 +167,60 @@ class MainActivity : ComponentActivity() {
                                             )
                                         )
 
+                                        // Handle place marker clicks
+                                        map.setOnMarkerClickListener { marker ->
+
+                                            val placeId =
+                                                MapMarkers.getPlaceId(marker)
+
+                                            if (placeId != null) {
+
+                                                val intent = Intent(
+                                                    this@MainActivity,
+                                                    PlaceDetailsActivity::class.java
+                                                )
+
+                                                intent.putExtra("PLACE_ID", placeId)
+
+                                                val fineLocation =
+                                                    ContextCompat.checkSelfPermission(
+                                                        this@MainActivity,
+                                                        Manifest.permission.ACCESS_FINE_LOCATION
+                                                    ) == PackageManager.PERMISSION_GRANTED
+
+                                                val coarseLocation =
+                                                    ContextCompat.checkSelfPermission(
+                                                        this@MainActivity,
+                                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                                    ) == PackageManager.PERMISSION_GRANTED
+
+                                                if (fineLocation || coarseLocation) {
+
+                                                    fusedLocationClient.lastLocation
+                                                        .addOnSuccessListener { location ->
+
+                                                            if (location != null) {
+                                                                intent.putExtra("USER_LAT", location.latitude)
+                                                                intent.putExtra("USER_LON", location.longitude)
+                                                            }
+
+                                                            startActivity(intent)
+                                                        }
+                                                        .addOnFailureListener {
+                                                            startActivity(intent)
+                                                        }
+
+                                                } else {
+                                                    startActivity(intent)
+                                                }
+
+                                                true
+
+                                            } else {
+                                                false
+                                            }
+                                        }
+
                                         loadSavedPlaces()
                                     }
                                 }
@@ -208,11 +262,8 @@ class MainActivity : ComponentActivity() {
                                         fontSize = 22.sp,
                                         style = MaterialTheme.typography.headlineMedium
                                     )
-
                                 }
                             }
-
-
 
                             // Search Bar
                             OutlinedTextField(
@@ -436,7 +487,7 @@ class MainActivity : ComponentActivity() {
                         containerColor = SpotWiseGreen,
                         contentColor = SpotWiseCream,
                         tonalElevation = 0.dp
-                    ){
+                    ) {
 
                         val navColors = NavigationBarItemDefaults.colors(
                             selectedIconColor = SpotWiseGreen,
