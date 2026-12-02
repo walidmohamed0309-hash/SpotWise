@@ -51,6 +51,7 @@ import org.maplibre.android.maps.MapView
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
 private val SpotWiseGreen = ComposeColor(0xFF12372A)
 private val SpotWiseGray = ComposeColor(0xFF9BA99F)
 private val SpotWiseCream = ComposeColor(0xFFF5F1E8)
@@ -355,9 +356,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                    }
-
-                    // Premium Current Location Button
+                    }                    // Premium Current Location Button
                     FloatingActionButton(
                         onClick = {
 
@@ -550,9 +549,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    // Creates the user's blue location marker
+    }    // Creates the user's blue location marker
     private fun createUserLocationIcon():
             org.maplibre.android.annotations.Icon {
 
@@ -578,6 +575,7 @@ class MainActivity : ComponentActivity() {
 
         return IconFactory.getInstance(this).fromBitmap(bitmap)
     }
+
     private suspend fun copyPlaceImages() {
         withContext(Dispatchers.IO) {
 
@@ -603,12 +601,18 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
     // Loads saved places from Room
     private fun loadSavedPlaces() {
         lifecycleScope.launch {
             try {
                 localPlaceRepository.initializeSlots()
+
+                // Import the seeded places automatically
+                localPlaceRepository.importSeedPlaces(applicationContext)
+
                 copyPlaceImages()
+
                 val places = localPlaceRepository.getAllPlaces()
                 savedPlaces = places
 

@@ -22,12 +22,13 @@ abstract class SpotWiseDatabase : RoomDatabase() {
         fun getDatabase(context: Context): SpotWiseDatabase {
 
             return INSTANCE ?: synchronized(this) {
-
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     SpotWiseDatabase::class.java,
                     "spotwise_database"
-                ).build()
+                )
+                    .createFromAsset("spotwise_seed.db")
+                    .build()
 
                 INSTANCE = instance
                 instance

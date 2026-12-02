@@ -20,4 +20,25 @@ interface PlaceDao {
 
     @Update
     suspend fun updatePlace(place: PlaceEntity)
+    @Query("""
+    UPDATE places
+    SET name = :name,
+        category = :category,
+        address = :address,
+        latitude = :latitude,
+        longitude = :longitude,
+        imagePath = :imagePath,
+        description = :description
+    WHERE id = :id AND (name IS NULL OR name = '')
+""")
+    suspend fun fillEmptyPlace(
+        id: Int,
+        name: String?,
+        category: String?,
+        address: String?,
+        latitude: Double?,
+        longitude: Double?,
+        imagePath: String?,
+        description: String?
+    )
 }
