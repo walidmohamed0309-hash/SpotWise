@@ -48,7 +48,9 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
-
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 private val SpotWiseGreen = ComposeColor(0xFF12372A)
 private val SpotWiseGray = ComposeColor(0xFF9BA99F)
 private val SpotWiseCream = ComposeColor(0xFFF5F1E8)
@@ -576,13 +578,37 @@ class MainActivity : ComponentActivity() {
 
         return IconFactory.getInstance(this).fromBitmap(bitmap)
     }
+    private suspend fun copyPlaceImages() {
+        withContext(Dispatchers.IO) {
 
+            val places = localPlaceRepository.getAllPlaces()
+
+            places.forEach { place ->
+                if (!place.name.isNullOrBlank()) {
+
+                    val imageFile = File(filesDir, "place_${place.id}.img")
+
+                    if (!imageFile.exists()) {
+                        assets.open("places/place_${place.id}.img").use { input ->
+                            imageFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                    }
+
+                    localPlaceRepository.updatePlace(
+                        place.copy(imagePath = imageFile.absolutePath)
+                    )
+                }
+            }
+        }
+    }
     // Loads saved places from Room
     private fun loadSavedPlaces() {
         lifecycleScope.launch {
             try {
                 localPlaceRepository.initializeSlots()
-
+                copyPlaceImages()
                 val places = localPlaceRepository.getAllPlaces()
                 savedPlaces = places
 
