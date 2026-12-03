@@ -1,6 +1,7 @@
 
 package com.example.spotwise.data
 
+import android.util.Log
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.annotations.Marker
@@ -37,7 +38,9 @@ object MapMarkers {
         }
 
         // Add valid places to the map
+        Log.d("Spotwise", "filtered = ${filteredPlaces.size}")
         filteredPlaces.forEach { place ->
+            Log.d("Spotwise", "${place.name} lat=${place.latitude} lng=${place.longitude}")
 
             val latitude = place.latitude
             val longitude = place.longitude

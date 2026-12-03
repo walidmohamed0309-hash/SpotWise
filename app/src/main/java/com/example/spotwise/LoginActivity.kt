@@ -34,7 +34,6 @@ class LoginActivity : ComponentActivity() {
         setContent {
             LoginScreen(
                 onLogin = { _, _ ->
-                    // لسه مفيش تحقق حقيقي، بيفتح الخريطة على طول
                     startActivity(Intent(this, MainActivity::class.java))
                     finish()
                 }
@@ -72,21 +71,21 @@ fun LoginScreen(onLogin: (String, String) -> Unit) {
             modifier = Modifier.width(64.dp)
         )
         Spacer(Modifier.height(12.dp))
-        Text("SpotWise", fontFamily = Poppins, fontWeight = FontWeight.Bold,
+        Text("SpotWise", fontFamily = SpotPoppins, fontWeight = FontWeight.Bold,
             fontSize = 28.sp, color = BrandGreen)
         Spacer(Modifier.height(16.dp))
-        Text("!Welcome Back", fontFamily = Poppins, fontWeight = FontWeight.Bold,
-            fontSize = 22.sp, color = DarkGreen)
+        Text("!Welcome Back", fontFamily = SpotPoppins, fontWeight = FontWeight.Bold,
+            fontSize = 22.sp, color = SpotDarkGreen)
         Spacer(Modifier.height(4.dp))
-        Text("Login to continue", fontFamily = Poppins, fontWeight = FontWeight.Medium,
-            fontSize = 14.sp, color = DarkGreen)
+        Text("Login to continue", fontFamily = SpotPoppins, fontWeight = FontWeight.Medium,
+            fontSize = 14.sp, color = SpotDarkGreen)
         Spacer(Modifier.height(28.dp))
 
         TextField(
             value = email,
             onValueChange = { email = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Email Address", fontFamily = Poppins) },
+            placeholder = { Text("Email Address", fontFamily = SpotPoppins) },
             leadingIcon = { Image(painterResource(R.drawable.ic_email), contentDescription = null, modifier = Modifier.size(20.dp)) },            singleLine = true,
             shape = RoundedCornerShape(16.dp),
             colors = fieldColors,
@@ -97,7 +96,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit) {
             value = password,
             onValueChange = { password = it },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Password", fontFamily = Poppins) },
+            placeholder = { Text("Password", fontFamily = SpotPoppins) },
             leadingIcon = { Image(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(20.dp)) },
             trailingIcon = { Image(painterResource(R.drawable.ic_eye), contentDescription = null, modifier = Modifier.size(22.dp).clickable { showPassword = !showPassword }) },
             visualTransformation = if (showPassword) VisualTransformation.None
@@ -118,10 +117,10 @@ fun LoginScreen(onLogin: (String, String) -> Unit) {
                 onCheckedChange = { rememberMe = it },
                 colors = CheckboxDefaults.colors(checkedColor = BrandGreen)
             )
-            Text("Remember Me", fontFamily = Poppins, fontWeight = FontWeight.Medium,
-                fontSize = 13.sp, color = DarkGreen)
+            Text("Remember Me", fontFamily = SpotPoppins, fontWeight = FontWeight.Medium,
+                fontSize = 13.sp, color = SpotDarkGreen)
             Spacer(Modifier.weight(1f))
-            Text("Forget Password?", fontFamily = Poppins, fontWeight = FontWeight.SemiBold,
+            Text("Forget Password?", fontFamily = SpotPoppins, fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp, color = BrandGreen,
                 modifier = Modifier.clickable { /* لسه */ })
         }
@@ -133,7 +132,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit) {
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(containerColor = BrandGreen)
         ) {
-            Text("Login", fontFamily = Poppins, fontWeight = FontWeight.Bold,
+            Text("Login", fontFamily = SpotPoppins, fontWeight = FontWeight.Bold,
                 fontSize = 18.sp, color = Color.White)
         }
         Spacer(Modifier.height(24.dp))
@@ -143,7 +142,7 @@ fun LoginScreen(onLogin: (String, String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFB8C7BF)))
-            Text("  or  ", fontFamily = Poppins, fontSize = 13.sp, color = DarkGreen)
+            Text("  or  ", fontFamily = SpotPoppins, fontSize = 13.sp, color = SpotDarkGreen)
             Box(Modifier.weight(1f).height(1.dp).background(Color(0xFFB8C7BF)))
         }
         Spacer(Modifier.height(24.dp))

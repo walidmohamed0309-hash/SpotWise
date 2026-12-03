@@ -34,11 +34,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private val Background = Color(0xFFF8F8F3)
-private val DarGreen = Color(0xFF12372A)
+private val Background = Color(0xFFF8FAF7)
+private val DarkGreen = Color(0xFF12372A)
 private val LimeGreen = Color(0xFFC5E86C)
 private val MainText = Color(0xFF17251E)
 private val SecondaryText = Color(0xFF7A877F)
+private val LightGreen = Color(0xFFEAF1E7)
 
 class PlaceDetailsActivity : ComponentActivity() {
 
@@ -78,50 +79,45 @@ class PlaceDetailsActivity : ComponentActivity() {
                     color = Background
                 ) {
                     when {
-                        isLoading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    color = DarkGreen
-                                )
-                            }
+                        isLoading -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = DarkGreen)
                         }
 
-                        place == null -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Place not found",
-                                        color = MainText,
-                                        fontSize = 20.sp
-                                    )
-
-                                    TextButton(
-                                        onClick = { finish() }
-                                    ) {
-                                        Text(
-                                            "Go Back",
-                                            color = DarkGreen
-                                        )
-                                    }
+                        place == null -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("Place not found", color = MainText)
+                                TextButton(onClick = { finish() }) {
+                                    Text("Go Back", color = DarkGreen)
                                 }
                             }
                         }
 
                         else -> {
+                            val currentPlace = place!!
                             PlaceDetailsContent(
-                                place = place!!,
-                                distance = calculateDistance(place!!),
+                                place = currentPlace,
+                                distance = calculateDistance(currentPlace),
                                 onBackClick = { finish() },
+                                onShareClick = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            "${currentPlace.name}\n${currentPlace.address ?: ""}"
+                                        )
+                                    }
+                                    startActivity(
+                                        Intent.createChooser(shareIntent, "Share place")
+                                    )
+                                },
                                 onDirectionsClick = {
-                                    openGoogleMaps(place!!)
+                                    openGoogleMaps(currentPlace)
                                 }
                             )
                         }
@@ -132,54 +128,31 @@ class PlaceDetailsActivity : ComponentActivity() {
     }
 
     private fun calculateDistance(place: PlaceEntity): String {
+        val userLat = intent.getDoubleExtra("USER_LAT", -1.0)
+        val userLon = intent.getDoubleExtra("USER_LON", -1.0)
 
-        val userLatitude = intent.getDoubleExtra("USER_LAT", -1.0)
-        val userLongitude = intent.getDoubleExtra("USER_LON", -1.0)
+        val lat = place.latitude
+        val lon = place.longitude
 
-        val placeLatitude = place.latitude
-        val placeLongitude = place.longitude
-
-        if (
-            userLatitude == -1.0 ||
-            userLongitude == -1.0 ||
-            placeLatitude == null ||
-            placeLongitude == null
-        ) {
+        if (userLat == -1.0 || userLon == -1.0 || lat == null || lon == null) {
             return "Location unavailable"
         }
 
         val results = FloatArray(1)
+        Location.distanceBetween(userLat, userLon, lat, lon, results)
 
-        Location.distanceBetween(
-            userLatitude,
-            userLongitude,
-            placeLatitude,
-            placeLongitude,
-            results
-        )
-
-        val distanceInMeters = results[0]
-
-        return if (distanceInMeters < 1000) {
-            "${distanceInMeters.toInt()} m"
+        return if (results[0] < 1000) {
+            "${results[0].toInt()} m"
         } else {
-            String.format(
-                Locale.getDefault(),
-                "%.1f km",
-                distanceInMeters / 1000
-            )
+            String.format(Locale.getDefault(), "%.1f km", results[0] / 1000)
         }
     }
 
     private fun openGoogleMaps(place: PlaceEntity) {
+        val lat = place.latitude ?: return
+        val lon = place.longitude ?: return
 
-        val latitude = place.latitude ?: return
-        val longitude = place.longitude ?: return
-
-        val uri = Uri.parse(
-            "google.navigation:q=$latitude,$longitude&mode=d"
-        )
-
+        val uri = Uri.parse("google.navigation:q=$lat,$lon&mode=d")
         val mapsIntent = Intent(Intent.ACTION_VIEW, uri).apply {
             setPackage("com.google.android.apps.maps")
         }
@@ -187,14 +160,10 @@ class PlaceDetailsActivity : ComponentActivity() {
         try {
             startActivity(mapsIntent)
         } catch (e: Exception) {
-
             val browserUri = Uri.parse(
-                "https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude"
+                "https://www.google.com/maps/dir/?api=1&destination=$lat,$lon"
             )
-
-            startActivity(
-                Intent(Intent.ACTION_VIEW, browserUri)
-            )
+            startActivity(Intent(Intent.ACTION_VIEW, browserUri))
         }
     }
 }
@@ -204,31 +173,28 @@ private fun PlaceDetailsContent(
     place: PlaceEntity,
     distance: String,
     onBackClick: () -> Unit,
+    onShareClick: () -> Unit,
     onDirectionsClick: () -> Unit
 ) {
-
     val bitmap = remember(place.imagePath) {
-        place.imagePath?.let { path ->
-            BitmapFactory.decodeFile(path)?.asImageBitmap()
-        }
+        place.imagePath?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() }
     }
+
+    var isFavorite by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Background,
-
         bottomBar = {
             Surface(
                 color = Background,
-                shadowElevation = 8.dp
+                shadowElevation = 10.dp
             ) {
                 Button(
                     onClick = onDirectionsClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(
-                            horizontal = 20.dp,
-                            vertical = 14.dp
-                        )
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
                         .height(58.dp),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -236,7 +202,7 @@ private fun PlaceDetailsContent(
                     )
                 ) {
                     Text(
-                        text = "↗  Get Directions",
+                        "↗  Get Directions",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -244,22 +210,20 @@ private fun PlaceDetailsContent(
                 }
             }
         }
-
-    ) { paddingValues ->
+    ) { padding ->
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
 
-            // Main place image
-
+            // Hero image
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(310.dp)
+                    .height(330.dp)
                     .clip(
                         RoundedCornerShape(
                             bottomStart = 30.dp,
@@ -268,70 +232,54 @@ private fun PlaceDetailsContent(
                     )
                     .background(DarkGreen)
             ) {
-
                 if (bitmap != null) {
-
                     Image(
                         bitmap = bitmap,
                         contentDescription = "Place photo",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
-
                 } else {
-
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Text("📍", fontSize = 55.sp)
                         Text(
-                            text = "📍",
-                            fontSize = 55.sp
-                        )
-
-                        Text(
-                            text = "SPOTWISE",
+                            "SPOTWISE",
                             color = Color.White,
-                            fontSize = 17.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 3.sp
                         )
                     }
                 }
 
-                // Back button
-
-                Surface(
-                    onClick = onBackClick,
+                Row(
                     modifier = Modifier
-                        .padding(20.dp)
-                        .size(46.dp)
-                        .align(Alignment.TopStart),
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.45f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "‹",
-                            fontSize = 34.sp,
-                            color = Color.White
+                    CircleAction("‹", onBackClick)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircleAction("↗", onShareClick)
+                        CircleAction(
+                            if (isFavorite) "♥" else "♡",
+                            { isFavorite = !isFavorite }
                         )
                     }
                 }
-
-                // Image label
 
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(20.dp),
                     shape = RoundedCornerShape(50.dp),
-                    color = DarkGreen.copy(alpha = 0.85f)
+                    color = DarkGreen.copy(alpha = 0.88f)
                 ) {
                     Text(
-                        text = "SPOTWISE PLACE",
+                        "SPOTWISE PLACE",
                         modifier = Modifier.padding(
                             horizontal = 15.dp,
                             vertical = 9.dp
@@ -339,7 +287,7 @@ private fun PlaceDetailsContent(
                         color = LimeGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp
+                        letterSpacing = 1.4.sp
                     )
                 }
             }
@@ -347,140 +295,268 @@ private fun PlaceDetailsContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 23.dp)
+                    .padding(horizontal = 22.dp)
             ) {
-
-                Spacer(modifier = Modifier.height(25.dp))
-
-                // Place name
+                Spacer(Modifier.height(23.dp))
 
                 Text(
-                    text = place.name ?: "Unknown Place",
-                    fontSize = 30.sp,
+                    place.name ?: "Unknown Place",
+                    fontSize = 28.sp,
+                    lineHeight = 35.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MainText,
-                    lineHeight = 38.sp
-                )
-
-                Spacer(modifier = Modifier.height(13.dp))
-
-                // Category
-
-                Surface(
-                    shape = RoundedCornerShape(50.dp),
-                    color = Color(0xFFE8EEDC)
-                ) {
-                    Text(
-                        text = place.category ?: "Study Place",
-                        modifier = Modifier.padding(
-                            horizontal = 15.dp,
-                            vertical = 8.dp
-                        ),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DarkGreen
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(30.dp))
-
-                // Location
-
-                Text(
-                    text = "LOCATION",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SecondaryText,
-                    letterSpacing = 1.5.sp
-                )
-
-                Spacer(modifier = Modifier.height(13.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-
-                    Text(
-                        text = "📍",
-                        fontSize = 23.sp
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column {
-                        Text(
-                            text = "Address",
-                            fontSize = 12.sp,
-                            color = SecondaryText
-                        )
-
-                        Text(
-                            text = place.address
-                                ?: "Address not available",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MainText,
-                            lineHeight = 22.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(22.dp))
-
-                // Distance
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-
-                    Text(
-                        text = "🚶",
-                        fontSize = 23.sp
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column {
-                        Text(
-                            text = "Distance from you",
-                            fontSize = 12.sp,
-                            color = SecondaryText
-                        )
-
-                        Text(
-                            text = distance,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = DarkGreen
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // About section
-
-                Text(
-                    text = "ABOUT THIS PLACE",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SecondaryText,
-                    letterSpacing = 1.5.sp
-                )
-
-                Spacer(modifier = Modifier.height(13.dp))
-
-                Text(
-                    text = place.description
-                        ?: "No description available for this place.",
-                    fontSize = 15.sp,
-                    lineHeight = 26.sp,
                     color = MainText
                 )
 
-                Spacer(modifier = Modifier.height(35.dp))
+                Spacer(Modifier.height(8.dp))
 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text(
+                        "★ 4.7",
+                        color = DarkGreen,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text("•", color = SecondaryText)
+                    Text("1.2k reviews", color = SecondaryText, fontSize = 13.sp)
+                    Spacer(Modifier.weight(1f))
+                    Surface(
+                        color = LightGreen,
+                        shape = RoundedCornerShape(50.dp)
+                    ) {
+                        Text(
+                            "● Open Now",
+                            modifier = Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 7.dp
+                            ),
+                            color = DarkGreen,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(17.dp))
+
+                Surface(
+                    color = LightGreen,
+                    shape = RoundedCornerShape(50.dp)
+                ) {
+                    Text(
+                        place.category ?: "Place",
+                        modifier = Modifier.padding(
+                            horizontal = 14.dp,
+                            vertical = 8.dp
+                        ),
+                        color = DarkGreen,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                // Information cards
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    InfoCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "◷",
+                        title = "WORKING DAYS",
+                        value = "Daily"
+                    )
+                    InfoCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "✓",
+                        title = "MEMBERSHIP",
+                        value = "Not Required"
+                    )
+                    InfoCard(
+                        modifier = Modifier.weight(1f),
+                        icon = "₤",
+                        title = "STARTING BUDGET",
+                        value = "100 EGP+"
+                    )
+                }
+
+                Spacer(Modifier.height(28.dp))
+
+                SectionTitle("LOCATION")
+
+                Spacer(Modifier.height(13.dp))
+
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("📍", fontSize = 24.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Address",
+                                    color = SecondaryText,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    place.address ?: "Address not available",
+                                    color = MainText,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 21.sp
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("🚶", fontSize = 23.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Distance from you",
+                                    color = SecondaryText,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    distance,
+                                    color = DarkGreen,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Text(
+                            "View on Map  →",
+                            color = DarkGreen,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(27.dp))
+
+                SectionTitle("ABOUT THIS PLACE")
+
+                Spacer(Modifier.height(12.dp))
+
+                val description = place.description
+                    ?: "No description available for this place."
+
+                Text(
+                    text = if (expanded || description.length <= 120) {
+                        description
+                    } else {
+                        description.take(120).trimEnd() + "..."
+                    },
+                    fontSize = 14.sp,
+                    lineHeight = 24.sp,
+                    color = MainText
+                )
+
+                if (description.length > 120) {
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(
+                            if (expanded) "Read Less ↑" else "Read More ↓",
+                            color = DarkGreen,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(25.dp))
             }
         }
     }
+}
+
+@Composable
+private fun CircleAction(
+    symbol: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(44.dp),
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.94f),
+        shadowElevation = 3.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                symbol,
+                fontSize = 25.sp,
+                color = DarkGreen,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(
+    modifier: Modifier = Modifier,
+    icon: String,
+    title: String,
+    value: String
+) {
+    Surface(
+        modifier = modifier.height(112.dp),
+        color = Color.White,
+        shape = RoundedCornerShape(17.dp),
+        shadowElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                icon,
+                color = DarkGreen,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(7.dp))
+            Text(
+                title,
+                color = SecondaryText,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 11.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                value,
+                color = MainText,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 13.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        title,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = SecondaryText,
+        letterSpacing = 1.5.sp
+    )
 }
