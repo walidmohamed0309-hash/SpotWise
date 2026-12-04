@@ -33,8 +33,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import androidx.compose.ui.tooling.preview.Preview
-
 private val Background = Color(0xFFF8FAF7)
 private val DarkGreen = Color(0xFF12372A)
 private val LimeGreen = Color(0xFFC5E86C)
@@ -553,25 +551,4 @@ private fun SectionTitle(title: String) {
         letterSpacing = 1.5.sp
     )
 }
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-private fun PlaceDetailsPreview() {
-    SpotwiseTheme {
-        PlaceDetailsContent(
-            place = PlaceEntity(
-                id = 1,
-                name = "Gezira Sports Club",
-                category = "club",
-                address = "El Mansoura",
-                description = "Gezira Sports Club is one of the oldest and largest social and sports clubs in Dakahlia, with a great location and many facilities for members.",
-                latitude = 31.04,
-                longitude = 31.38,
-                imagePath = null
-            ),
-            distance = "1.2 km",
-            onBackClick = {},
-            onShareClick = {},
-            onDirectionsClick = {}
-        )
-    }
-}
+
