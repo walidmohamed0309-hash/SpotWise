@@ -580,6 +580,7 @@ class MainActivity : ComponentActivity() {
         withContext(Dispatchers.IO) {
 
             val places = localPlaceRepository.getAllPlaces()
+            Log.d("Spotwise", "places count = ${places.size}")
 
             places.forEach { place ->
                 if (!place.name.isNullOrBlank()) {
@@ -607,10 +608,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 localPlaceRepository.initializeSlots()
-
-                // Import the seeded places automatically
+                 // Import the seeded places automatically
                 localPlaceRepository.importSeedPlaces(applicationContext)
-
                 copyPlaceImages()
 
                 val places = localPlaceRepository.getAllPlaces()

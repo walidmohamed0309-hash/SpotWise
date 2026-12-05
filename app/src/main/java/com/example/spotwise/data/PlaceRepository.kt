@@ -7,7 +7,6 @@ class PlaceRepository(
     private val placeDao: PlaceDao
 ) {
 
-    // Create 20 empty place slots the first time.
     suspend fun initializeSlots() {
         val existingPlaces = placeDao.getAllPlaces()
 
@@ -30,33 +29,49 @@ class PlaceRepository(
 
     // Import places from the bundled seed database.
     suspend fun importSeedPlaces(context: Context) {
-
-        val seedDatabase = Room.databaseBuilder(
-            context.applicationContext,
-            SpotWiseDatabase::class.java,
-            "spotwise_seed_import"
-        )
-            .createFromAsset("spotwise_seed.db")
-            .build()
+        android.util.Log.d("Spotwise", "importSeedPlaces called")
 
         try {
-            val seedPlaces = seedDatabase.placeDao().getAllPlaces()
+            val seedDatabase = Room.databaseBuilder(
+                context.applicationContext,
+                SpotWiseDatabase::class.java,
+                "spotwise_seed_import"
+            )
+                .createFromAsset("spotwise_seed.db")
+                .build()
 
-            seedPlaces.forEach { place ->
-                placeDao.fillEmptyPlace(
-                    id = place.id,
-                    name = place.name,
-                    category = place.category,
-                    address = place.address,
-                    latitude = place.latitude,
-                    longitude = place.longitude,
-                    imagePath = place.imagePath,
-                    description = place.description
+            try {
+                val seedPlaces = seedDatabase.placeDao().getAllPlaces()
+
+                android.util.Log.d(
+                    "Spotwise",
+                    "seed count = ${seedPlaces.size}"
                 )
+
+                seedPlaces.forEach { place ->
+                    placeDao.fillEmptyPlace(
+                        id = place.id,
+                        name = place.name,
+                        category = place.category,
+                        address = place.address,
+                        latitude = place.latitude,
+                        longitude = place.longitude,
+                        imagePath = place.imagePath,
+                        description = place.description
+                    )
+                }
+
+            } finally {
+                seedDatabase.close()
             }
 
-        } finally {
-            seedDatabase.close()
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "Spotwise",
+                "seed import failed",
+                e
+            )
         }
     }
 }
+

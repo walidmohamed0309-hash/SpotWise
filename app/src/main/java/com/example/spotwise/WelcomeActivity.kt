@@ -31,13 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
-val Poppins = FontFamily(
+val SpotPoppins = FontFamily(
     Font(R.font.poppins_medium, FontWeight.Medium),
     Font(R.font.poppins_semibold, FontWeight.SemiBold),
     Font(R.font.poppins_bold, FontWeight.Bold)
 )
 
-val DarkGreen = Color(0xFF0D4A38)
+val SpotDarkGreen = Color(0xFF0D4A38)
 
 class WelcomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,18 +78,18 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Text(
                 text = "SpotWise",
-                fontFamily = Poppins,
+                fontFamily = SpotPoppins,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp,
-                color = DarkGreen
+                color = SpotDarkGreen
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Find Your Perfect Study Spot",
-                fontFamily = Poppins,
+                fontFamily = SpotPoppins,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
-                color = DarkGreen
+                color = SpotDarkGreen
             )
             Spacer(Modifier.weight(1f))
             Button(
@@ -98,11 +98,11 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = DarkGreen)
+                colors = ButtonDefaults.buttonColors(containerColor = SpotDarkGreen)
             ) {
                 Text(
                     text = "Get Started",
-                    fontFamily = Poppins,
+                    fontFamily = SpotPoppins,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 18.sp,
                     color = Color.White
