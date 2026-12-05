@@ -10,16 +10,12 @@ data class PlaceEntity(
     val id: Int,
 
     val name: String? = null,
-
     val category: String? = null,
-
     val address: String? = null,
-
     val latitude: Double? = null,
-
     val longitude: Double? = null,
-
     val imagePath: String? = null,
+    val description: String? = null,
 
-    val description: String? = null
+    val isFavorite: Boolean = false
 )

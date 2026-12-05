@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+
 private val Background = Color(0xFFF8FAF7)
 private val DarkGreen = Color(0xFF12372A)
 private val LimeGreen = Color(0xFFC5E86C)
@@ -89,7 +90,9 @@ class PlaceDetailsActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text("Place not found", color = MainText)
                                 TextButton(onClick = { finish() }) {
                                     Text("Go Back", color = DarkGreen)
@@ -99,29 +102,54 @@ class PlaceDetailsActivity : ComponentActivity() {
 
                         else -> {
                             val currentPlace = place!!
+
                             PlaceDetailsContent(
                                 place = currentPlace,
                                 distance = calculateDistance(currentPlace),
                                 onBackClick = { finish() },
                                 onShareClick = {
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "${currentPlace.name}\n${currentPlace.address ?: ""}"
-                                        )
-                                    }
+                                    val shareIntent =
+                                        Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(
+                                                Intent.EXTRA_TEXT,
+                                                "${currentPlace.name}\n${currentPlace.address ?: ""}"
+                                            )
+                                        }
+
                                     startActivity(
-                                        Intent.createChooser(shareIntent, "Share place")
+                                        Intent.createChooser(
+                                            shareIntent,
+                                            "Share place"
+                                        )
                                     )
                                 },
                                 onDirectionsClick = {
                                     openGoogleMaps(currentPlace)
+                                },
+                                onFavoriteClick = {
+                                    togglePlaceFavorite(currentPlace.id)
                                 }
                             )
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun togglePlaceFavorite(placeId: Int) {
+        lifecycleScope.launch {
+            try {
+                val updatedPlace = withContext(Dispatchers.IO) {
+                    database.placeDao().toggleFavorite(placeId)
+                    database.placeDao().getPlaceById(placeId)
+                }
+
+                place = updatedPlace
+
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
@@ -143,7 +171,11 @@ class PlaceDetailsActivity : ComponentActivity() {
         return if (results[0] < 1000) {
             "${results[0].toInt()} m"
         } else {
-            String.format(Locale.getDefault(), "%.1f km", results[0] / 1000)
+            String.format(
+                Locale.getDefault(),
+                "%.1f km",
+                results[0] / 1000
+            )
         }
     }
 
@@ -152,6 +184,7 @@ class PlaceDetailsActivity : ComponentActivity() {
         val lon = place.longitude ?: return
 
         val uri = Uri.parse("google.navigation:q=$lat,$lon&mode=d")
+
         val mapsIntent = Intent(Intent.ACTION_VIEW, uri).apply {
             setPackage("com.google.android.apps.maps")
         }
@@ -162,6 +195,7 @@ class PlaceDetailsActivity : ComponentActivity() {
             val browserUri = Uri.parse(
                 "https://www.google.com/maps/dir/?api=1&destination=$lat,$lon"
             )
+
             startActivity(Intent(Intent.ACTION_VIEW, browserUri))
         }
     }
@@ -173,13 +207,15 @@ private fun PlaceDetailsContent(
     distance: String,
     onBackClick: () -> Unit,
     onShareClick: () -> Unit,
-    onDirectionsClick: () -> Unit
+    onDirectionsClick: () -> Unit,
+    onFavoriteClick: () -> Unit
 ) {
     val bitmap = remember(place.imagePath) {
-        place.imagePath?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() }
+        place.imagePath?.let {
+            BitmapFactory.decodeFile(it)?.asImageBitmap()
+        }
     }
 
-    var isFavorite by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -244,6 +280,7 @@ private fun PlaceDetailsContent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("📍", fontSize = 55.sp)
+
                         Text(
                             "SPOTWISE",
                             color = Color.White,
@@ -261,11 +298,15 @@ private fun PlaceDetailsContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     CircleAction("‹", onBackClick)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         CircleAction("↗", onShareClick)
+
                         CircleAction(
-                            if (isFavorite) "♥" else "♡",
-                            { isFavorite = !isFavorite }
+                            if (place.isFavorite) "♥" else "♡",
+                            onFavoriteClick
                         )
                     }
                 }
@@ -318,9 +359,17 @@ private fun PlaceDetailsContent(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text("•", color = SecondaryText)
-                    Text("1.2k reviews", color = SecondaryText, fontSize = 13.sp)
+
+                    Text(
+                        "1.2k reviews",
+                        color = SecondaryText,
+                        fontSize = 13.sp
+                    )
+
                     Spacer(Modifier.weight(1f))
+
                     Surface(
                         color = LightGreen,
                         shape = RoundedCornerShape(50.dp)
@@ -369,12 +418,14 @@ private fun PlaceDetailsContent(
                         title = "WORKING DAYS",
                         value = "Daily"
                     )
+
                     InfoCard(
                         modifier = Modifier.weight(1f),
                         icon = "✓",
                         title = "MEMBERSHIP",
                         value = "Not Required"
                     )
+
                     InfoCard(
                         modifier = Modifier.weight(1f),
                         icon = "₤",
@@ -394,15 +445,20 @@ private fun PlaceDetailsContent(
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text("📍", fontSize = 24.sp)
+
                             Spacer(Modifier.width(12.dp))
+
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     "Address",
                                     color = SecondaryText,
                                     fontSize = 12.sp
                                 )
+
                                 Text(
                                     place.address ?: "Address not available",
                                     color = MainText,
@@ -415,15 +471,20 @@ private fun PlaceDetailsContent(
 
                         Spacer(Modifier.height(12.dp))
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text("🚶", fontSize = 23.sp)
+
                             Spacer(Modifier.width(12.dp))
+
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     "Distance from you",
                                     color = SecondaryText,
                                     fontSize = 12.sp
                                 )
+
                                 Text(
                                     distance,
                                     color = DarkGreen,
@@ -432,7 +493,6 @@ private fun PlaceDetailsContent(
                                 )
                             }
                         }
-
                     }
                 }
 
@@ -521,7 +581,9 @@ private fun InfoCard(
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Spacer(Modifier.height(7.dp))
+
             Text(
                 title,
                 color = SecondaryText,
@@ -529,7 +591,9 @@ private fun InfoCard(
                 fontWeight = FontWeight.Bold,
                 lineHeight = 11.sp
             )
+
             Spacer(Modifier.height(4.dp))
+
             Text(
                 value,
                 color = MainText,
@@ -551,4 +615,3 @@ private fun SectionTitle(title: String) {
         letterSpacing = 1.5.sp
     )
 }
-

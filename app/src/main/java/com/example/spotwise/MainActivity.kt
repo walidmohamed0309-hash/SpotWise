@@ -1,3 +1,4 @@
+
 package com.example.spotwise
 
 import android.Manifest
@@ -38,7 +39,9 @@ import com.example.spotwise.data.SpotWiseDatabase
 import com.example.spotwise.ui.theme.SpotwiseTheme
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
@@ -49,8 +52,6 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private val SpotWiseGreen = ComposeColor(0xFF12372A)
 private val SpotWiseGray = ComposeColor(0xFF9BA99F)
@@ -203,8 +204,14 @@ class MainActivity : ComponentActivity() {
                                                         .addOnSuccessListener { location ->
 
                                                             if (location != null) {
-                                                                intent.putExtra("USER_LAT", location.latitude)
-                                                                intent.putExtra("USER_LON", location.longitude)
+                                                                intent.putExtra(
+                                                                    "USER_LAT",
+                                                                    location.latitude
+                                                                )
+                                                                intent.putExtra(
+                                                                    "USER_LON",
+                                                                    location.longitude
+                                                                )
                                                             }
 
                                                             startActivity(intent)
@@ -356,7 +363,9 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                    }                    // Premium Current Location Button
+                    }
+
+                    // Premium Current Location Button
                     FloatingActionButton(
                         onClick = {
 
@@ -498,6 +507,7 @@ class MainActivity : ComponentActivity() {
                             indicatorColor = SpotWiseLime
                         )
 
+                        // Home
                         NavigationBarItem(
                             selected = true,
                             onClick = {},
@@ -510,14 +520,16 @@ class MainActivity : ComponentActivity() {
                             colors = navColors
                         )
 
+                        // Favorites
                         NavigationBarItem(
                             selected = false,
                             onClick = {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Favorites will be available soon",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                startActivity(
+                                    Intent(
+                                        this@MainActivity,
+                                        FavoritesActivity::class.java
+                                    )
+                                )
                             },
                             icon = {
                                 Text("♡", fontSize = 23.sp)
@@ -528,6 +540,7 @@ class MainActivity : ComponentActivity() {
                             colors = navColors
                         )
 
+                        // Profile
                         NavigationBarItem(
                             selected = false,
                             onClick = {
@@ -549,7 +562,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }    // Creates the user's blue location marker
+    }
+
+    // Creates the user's blue location marker
     private fun createUserLocationIcon():
             org.maplibre.android.annotations.Icon {
 
@@ -608,7 +623,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 localPlaceRepository.initializeSlots()
-                 // Import the seeded places automatically
+
+                // Import the seeded places automatically
                 localPlaceRepository.importSeedPlaces(applicationContext)
                 copyPlaceImages()
 
