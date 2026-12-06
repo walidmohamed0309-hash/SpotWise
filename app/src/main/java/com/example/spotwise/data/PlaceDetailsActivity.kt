@@ -63,7 +63,12 @@ class PlaceDetailsActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 place = withContext(Dispatchers.IO) {
-                    database.placeDao().getPlaceById(placeId)
+                    database.placeDao().getPlaceById(placeId)?.copy(
+                        isFavorite = FavoritesStore.isFavorite(
+                            applicationContext,
+                            placeId
+                        )
+                    )
                 }
             } catch (e: Exception) {
                 place = null
@@ -139,19 +144,12 @@ class PlaceDetailsActivity : ComponentActivity() {
     }
 
     private fun togglePlaceFavorite(placeId: Int) {
-        lifecycleScope.launch {
-            try {
-                val updatedPlace = withContext(Dispatchers.IO) {
-                    database.placeDao().toggleFavorite(placeId)
-                    database.placeDao().getPlaceById(placeId)
-                }
+        val isNowFavorite = FavoritesStore.toggle(
+            applicationContext,
+            placeId
+        )
 
-                place = updatedPlace
-
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        place = place?.copy(isFavorite = isNowFavorite)
     }
 
     private fun calculateDistance(place: PlaceEntity): String {
