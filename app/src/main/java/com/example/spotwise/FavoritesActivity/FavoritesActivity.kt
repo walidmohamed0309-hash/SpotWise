@@ -43,6 +43,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalContext
 
 private val FavBg = Color(0xFFF1F8F4)
 private val FavGreen = Color(0xFF0D4A38)
@@ -137,6 +138,7 @@ class FavoritesActivity : ComponentActivity() {
 
 @Composable
 private fun FavoritesScreen(
+
     places: List<PlaceEntity>,
     isLoading: Boolean,
     onBack: () -> Unit,
@@ -144,6 +146,8 @@ private fun FavoritesScreen(
     onRemove: (PlaceEntity) -> Unit
 ) {
     val filters = listOf("All", "Cafe", "Club", "Workspace")
+
+    val context = LocalContext.current
 
     var selected by remember { mutableStateOf("All") }
     var searchQuery by remember { mutableStateOf("") }
@@ -267,6 +271,26 @@ private fun FavoritesScreen(
                     }
                 }
             }
+        SpotWiseBottomBar(
+            selectedTab = SpotWiseTab.FAVORITES,
+            onTabSelected = { tab ->
+                when (tab) {
+                    SpotWiseTab.PROFILE -> {
+                        context.startActivity(
+                            Intent(context, ProfileActivity::class.java)
+                        )
+                    }
+
+                    SpotWiseTab.HOME -> {
+                        context.startActivity(
+                            Intent(context, MainActivity::class.java)
+                        )
+                    }
+
+                    SpotWiseTab.FAVORITES -> Unit
+                }
+            }
+        )
         }
 
 

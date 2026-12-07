@@ -488,75 +488,21 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-
                     // Bottom Navigation
-                    NavigationBar(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
-                        containerColor = SpotWiseGreen,
-                        contentColor = SpotWiseCream,
-                        tonalElevation = 0.dp
-                    ) {
-
-                        val navColors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = SpotWiseGreen,
-                            selectedTextColor = SpotWiseLime,
-                            unselectedIconColor = SpotWiseGray,
-                            unselectedTextColor = SpotWiseGray,
-                            indicatorColor = SpotWiseLime
-                        )
-
-                        // Home
-                        NavigationBarItem(
-                            selected = true,
-                            onClick = {},
-                            icon = {
-                                Text("⌂", fontSize = 25.sp)
-                            },
-                            label = {
-                                Text("Home", fontSize = 11.sp)
-                            },
-                            colors = navColors
-                        )
-
-                        // Favorites
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = {
-                                startActivity(
-                                    Intent(
-                                        this@MainActivity,
-                                        FavoritesActivity::class.java
+                    Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                        SpotWiseBottomBar(
+                            selectedTab = SpotWiseTab.HOME,
+                            onTabSelected = { tab ->
+                                when (tab) {
+                                    SpotWiseTab.PROFILE -> startActivity(
+                                        Intent(this@MainActivity, ProfileActivity::class.java)
                                     )
-                                )
-                            },
-                            icon = {
-                                Text("♡", fontSize = 23.sp)
-                            },
-                            label = {
-                                Text("Favorites", fontSize = 11.sp)
-                            },
-                            colors = navColors
-                        )
-
-                        // Profile
-                        NavigationBarItem(
-                            selected = false,
-                            onClick = {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    "Profile will be available soon",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                            icon = {
-                                Text("♙", fontSize = 23.sp)
-                            },
-                            label = {
-                                Text("Profile", fontSize = 11.sp)
-                            },
-                            colors = navColors
+                                    SpotWiseTab.FAVORITES -> startActivity(
+                                        Intent(this@MainActivity, FavoritesActivity::class.java)
+                                    )
+                                    SpotWiseTab.HOME -> Unit
+                                }
+                            }
                         )
                     }
                 }
