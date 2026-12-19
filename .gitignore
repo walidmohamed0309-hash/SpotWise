@@ -1,21 +1,25 @@
+# Gradle / Android
 *.iml
 .gradle
 /local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+app/build/
+
+# Android Studio (personal settings, should not be committed)
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
 # Crash logs
 hs_err_pid*.log
 replay_pid*.log
 
-# Build files
-**/build/
+# Local backups and working copies
+database_backup/
+database_work/
+place_images_backup/
